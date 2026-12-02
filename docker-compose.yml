@@ -1,0 +1,31 @@
+# Local PostgreSQL for the CSCI 5707 project, isolated in a Docker container.
+#
+#   docker compose up -d        start (first start also loads the data; takes a few minutes)
+#   docker compose logs -f db   watch the load progress
+#   docker compose down         stop (data is kept)
+#   docker compose down -v      stop AND delete the database, so the next "up" reloads from data/
+#
+# Connect: host localhost, port 5433, user postgres, password postgres, database csci5707
+
+services:
+  db:
+    image: postgres:17
+    container_name: csci5707-db
+    working_dir: /
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres        # local-only container; fine for a class project
+      POSTGRES_DB: csci5707
+    ports:
+      - "5433:5432"                      # 5433 on your Mac, so it won't clash with Postgres.app on 5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # database files persist between restarts
+      - ./data:/data:ro                  # the .csv.gz files from Google Drive (read-only)
+      - ./load.sql:/docker-entrypoint-initdb.d/init.sql:ro   # runs on first start
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d csci5707"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:
